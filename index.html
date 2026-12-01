@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8">
+<title>Steam 冬促选片</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: dark screening room. Sticky filter bar, then a section per shelf with a responsive grid of 16:9 trailer cards; click opens a large player. */
+:root{
+  --bg:#0f1418; --panel:#171e23; --line:#26313a; --fg:#e8eef1; --muted:#93a3ad;
+  --accent:#7cc8dc; --deal:#f2b54d; --ok:#8fd49b;
+  --display:"Space Grotesk","Noto Sans SC",system-ui,sans-serif;
+  --body:"Noto Sans SC","PingFang SC",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.6;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1400px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{padding-block:28px 8px}
+h1{font-family:var(--display);font-size:clamp(26px,3.4vw,40px);margin:0;letter-spacing:.01em;text-wrap:balance}
+.lede{color:var(--muted);margin:6px 0 0;max-width:68ch}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-block:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button.chip,label.tog,select{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+button.chip[aria-pressed="true"]{background:var(--accent);color:#0b1215;border-color:var(--accent);font-weight:600}
+label.tog{display:inline-flex;gap:6px;align-items:center}
+label.tog input{accent-color:var(--accent);margin:0}
+select{border-radius:8px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.count{color:var(--muted);font-size:13px;margin-left:auto;font-variant-numeric:tabular-nums}
+section.shelf{padding-block:26px 6px}
+section.shelf h2{font-family:var(--display);font-size:20px;margin:0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+section.shelf h2 small{font-family:var(--body);font-weight:400;font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin-top:14px}
+.card{display:flex;flex-direction:column;min-width:0}
+.media{position:relative;aspect-ratio:16/9;max-width:100%;background:#000;border-radius:10px;overflow:hidden;cursor:pointer;border:1px solid var(--line)}
+.media video,.media img{width:100%;height:100%;object-fit:cover;display:block}
+.media .hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:6px;pointer-events:none;transition:opacity .2s}
+.media:hover .hint{opacity:0}
+.pend{display:grid;place-items:center;height:100%;color:var(--muted);font-size:13px}
+.media .noclip{position:absolute;right:10px;top:8px;font-size:12px;background:rgba(0,0,0,.6);color:#fff;padding:2px 8px;border-radius:6px}
+.info{padding:10px 2px 0;display:grid;gap:4px}
+.row1{display:flex;gap:4px 10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.name{font-weight:700;font-size:15px;min-width:0;flex:1 1 12em;overflow-wrap:anywhere}
+.price{font-family:var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;gap:6px;align-items:baseline}
+.price .now{font-size:17px;font-weight:700}
+.price .was{color:var(--muted);text-decoration:line-through;font-size:12px}
+.price .off{background:var(--deal);color:#1a1205;font-size:12px;font-weight:700;padding:0 5px;border-radius:4px}
+.note{color:var(--muted);font-size:13.5px}
+.meta{display:flex;gap:8px;align-items:center;font-size:12px;flex-wrap:wrap}
+.tag{border:1px solid var(--line);border-radius:4px;padding:0 6px;color:var(--muted)}
+.tag.mac{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.meta a{color:var(--accent);text-decoration:none;margin-left:auto}
+.meta a:hover{text-decoration:underline}
+footer{color:var(--muted);font-size:12.5px;padding-block:30px 40px}
+.empty{color:var(--muted);padding:30px 0}
+/* player */
+dialog{border:0;padding:0;background:transparent;max-width:min(1200px,94vw);width:100%}
+dialog::backdrop{background:rgba(4,7,9,.86)}
+dialog video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;display:block}
+.dlg-row{display:flex;gap:10px;align-items:center;justify-content:space-between;color:var(--fg);padding:10px 2px;flex-wrap:wrap}
+.dlg-row b{font-size:16px}
+.dlg-row a{color:var(--accent)}
+.dlg-row button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 12px;cursor:pointer}
+@media (max-width:640px){.count{margin-left:0;width:100%}.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.media .hint{transition:none}}
+</style>
+
+<header class="top wrap">
+  <h1>Steam 冬促选片</h1>
+  <p class="lede">35 款旅行观光、速度型、风景好的游戏。鼠标移到画面上自动播放 20 秒片段（静音），点一下放大、带声音。价格是 2026-12-01 国区 Steam 的价，折扣随时会结束，下单前看一眼商店页。</p>
+</header>
+
+<div class="bar"><div class="wrap">
+  <div class="chips" id="chips" role="group" aria-label="分类"></div>
+  <label class="tog"><input type="checkbox" id="onlyMac"> 只看 Mac 能玩</label>
+  <label class="tog"><input type="checkbox" id="onlyDeal"> 只看在打折</label>
+  <select id="sort" aria-label="排序">
+    <option value="rec">推荐顺序</option>
+    <option value="price">价格从低到高</option>
+    <option value="off">折扣从大到小</option>
+  </select>
+  <span class="count" id="count"></span>
+</div></div>
+
+<main class="wrap" id="main"></main>
+
+<footer class="wrap">片段从各游戏 Steam 商店页的官方预告里截取，每段 20 秒、960 宽。「Mac ✓」表示商店页写明支持 macOS，其余只支持 Windows。</footer>
+
+<dialog id="dlg" aria-label="预告播放">
+  <video id="dlgVideo" controls playsinline></video><img id="dlgImg" alt="" hidden style="width:100%;border-radius:10px;display:block">
+  <div class="dlg-row"><b id="dlgName"></b><span><a id="dlgLink" target="_blank" rel="noopener">在 Steam 看完整预告 ↗</a>　<button id="dlgClose">关闭</button></span></div>
+</dialog>
+
+<script>
+const CATS=[{"key": "pick", "title": "最推荐", "sub": "便宜，而且和风行最相关"}, {"key": "speed", "title": "速度型", "sub": "滑、骑、飞、冲"}, {"key": "scenery", "title": "风景、植被、建筑", "sub": "画面顶级，偏贵或者是大作"}, {"key": "wish", "title": "先加愿望单", "sub": "这次没打折，但都是好作品"}];
+const GAMES=[{"id": 711540, "cat": "pick", "name": "Lonely Mountains: Downhill", "note": "下坡山地车，低多边形画风很漂亮，直接对照我们的单车模式", "now": 13.6, "was": 68.0, "off": 80, "free": false, "mac": true, "video": true, "pending": false}, {"id": 966330, "cat": "pick", "name": "Flower", "note": "化身一阵风吹过花田和草地，可以对照我们的花田和风", "now": 6.0, "was": 30.0, "off": 80, "free": false, "mac": false, "video": true, "pending": false}, {"id": 638230, "cat": "pick", "name": "Journey", "note": "沙丘滑行，光影和镜头是业内标杆", "now": 15.0, "was": 60.0, "off": 75, "free": false, "mac": false, "video": true, "pending": false}, {"id": 757310, "cat": "pick", "name": "Sable", "note": "骑悬浮车在沙漠里观光，画风像墨比斯的漫画", "now": 23.0, "was": 92.0, "off": 75, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1492680, "cat": "pick", "name": "The Pathless", "note": "森林里高速奔跑和滑翔，有速度感", "now": 29.0, "was": 145.0, "off": 80, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1867530, "cat": "pick", "name": "Solar Ash", "note": "高速滑行，色彩强烈", "now": 36.25, "was": 145.0, "off": 75, "free": false, "mac": false, "video": true, "pending": false}, {"id": 990080, "cat": "pick", "name": "霍格沃茨之遗", "note": "扫帚飞行，城堡建筑和植被都是 3A 水准", "now": 38.4, "was": 384.0, "off": 90, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1819460, "cat": "pick", "name": "Mika and The Witch's Mountain", "note": "和风行最像的扫帚送货游戏", "now": 34.2, "was": 76.0, "off": 55, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1291340, "cat": "pick", "name": "城镇叠叠乐", "note": "点一下就长出房子，建筑配色可以学", "now": 9.1, "was": 26.0, "off": 65, "free": false, "mac": true, "video": true, "pending": false}, {"id": 2368930, "cat": "pick", "name": "岛民: 新海岸", "note": "小岛和建筑，低多边形配色", "now": 21.0, "was": 42.0, "off": 50, "free": false, "mac": true, "video": true, "pending": false}, {"id": 2290180, "cat": "speed", "name": "极限国度", "note": "单车、滑雪、翼装，开放的大山谷", "now": 16.8, "was": 168.0, "off": 90, "free": false, "mac": false, "video": true, "pending": false}, {"id": 460920, "cat": "speed", "name": "Steep™", "note": "雪山翼装和滑雪", "now": 22.2, "was": 148.0, "off": 85, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1294420, "cat": "speed", "name": "酷极轮滑", "note": "轮滑，卡通描边画风", "now": 24.75, "was": 99.0, "off": 75, "free": false, "mac": false, "video": false, "pending": false}, {"id": 1122720, "cat": "speed", "name": "Sayonara Wild Hearts", "note": "音乐驱动的高速流程，可以对照我们的「音乐驱动镜头」", "now": 27.0, "was": 54.0, "off": 50, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1533420, "cat": "speed", "name": "Neon White", "note": "速通，节奏感强", "now": 35.2, "was": 88.0, "off": 60, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1551360, "cat": "speed", "name": "极限竞速：地平线 5", "note": "墨西哥风景，开车观光的天花板", "now": 79.2, "was": 198.0, "off": 60, "free": false, "mac": false, "video": true, "pending": false}, {"id": 2225070, "cat": "speed", "name": "Trackmania", "note": "赛道竞速", "now": 0.0, "was": 0.0, "off": 0, "free": true, "mac": false, "video": true, "pending": false}, {"id": 1057090, "cat": "scenery", "name": "Ori and the Will of the Wisps", "note": "2D，但森林美术极好", "now": 22.5, "was": 90.0, "off": 75, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1272840, "cat": "scenery", "name": "田园记", "note": "水彩画风的法国乡村", "now": 19.2, "was": 64.0, "off": 70, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1850570, "cat": "scenery", "name": "DEATH STRANDING DIRECTOR'S CUT", "note": "荒原风景，徒步旅行感", "now": 49.5, "was": 198.0, "off": 75, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1174180, "cat": "scenery", "name": "Red Dead Redemption 2", "note": "自然风景的顶级水准", "now": 69.75, "was": 279.0, "off": 75, "free": false, "mac": false, "video": true, "pending": false}, {"id": 2215430, "cat": "scenery", "name": "Ghost of Tsushima导演剪辑版", "note": "芒草和花海随风摆，用风来指路，非常值得学", "now": 199.0, "was": 398.0, "off": 50, "free": false, "mac": false, "video": true, "pending": false}, {"id": 2420110, "cat": "scenery", "name": "《地平线 西之绝境™》完整版", "note": "植被密度和远景", "now": 207.0, "was": 414.0, "off": 50, "free": false, "mac": false, "video": true, "pending": false}, {"id": 2537590, "cat": "scenery", "name": "Microsoft Flight Simulator 2024", "note": "真实地球观光，很吃硬件", "now": 243.6, "was": 348.0, "off": 30, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1055540, "cat": "wish", "name": "A Short Hike", "note": "小岛徒步和滑翔，很治愈", "now": 32.0, "was": 32.0, "off": 0, "free": false, "mac": true, "video": true, "pending": false}, {"id": 2198150, "cat": "wish", "name": "Tiny Glade", "note": "随手搭城堡和村庄，建筑和植被很美", "now": 58.0, "was": 58.0, "off": 0, "free": false, "mac": true, "video": true, "pending": false}, {"id": 681280, "cat": "wish", "name": "Descenders", "note": "程序生成的下坡山地车", "now": 69.0, "was": 69.0, "off": 0, "free": false, "mac": true, "video": true, "pending": false}, {"id": 384190, "cat": "wish", "name": "ABZU", "note": "水下滑行，鱼群和光", "now": 68.0, "was": 68.0, "off": 0, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1496590, "cat": "wish", "name": "奇娅 Tchia", "note": "太平洋小岛，滑翔、附身动物", "now": 98.0, "was": 98.0, "off": 0, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1977170, "cat": "wish", "name": "退潮", "note": "攀登一座巨塔，建筑和光影", "now": 99.0, "was": 99.0, "off": 0, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1954200, "cat": "wish", "name": "Kena: Bridge of Spirits", "note": "皮克斯风的森林，植被很密", "now": 146.59, "was": 146.59, "off": 0, "free": false, "mac": false, "video": true, "pending": false}, {"id": 695330, "cat": "wish", "name": "SEASON: A letter to the future", "note": "骑自行车旅行、拍照记录", "now": 92.0, "was": 92.0, "off": 0, "free": false, "mac": false, "video": true, "pending": false}, {"id": 1190170, "cat": "wish", "name": "奥力奥力世界", "note": "2.5D 滑板，卡通配色", "now": 76.0, "was": 76.0, "off": 0, "free": false, "mac": false, "video": false, "pending": false}, {"id": 1353230, "cat": "wish", "name": "Bomb Rush Cyberfunk", "note": "滑板涂鸦，卡通描边", "now": 136.0, "was": 136.0, "off": 0, "free": false, "mac": false, "video": true, "pending": false}, {"id": 2358720, "cat": "wish", "name": "黑神话：悟空", "note": "中式古建和山林", "now": 268.0, "was": 268.0, "off": 0, "free": false, "mac": false, "video": true, "pending": false}];
+const $=s=>document.querySelector(s);
+const state={cat:"all",mac:false,deal:false,sort:"rec"};
+try{const s=JSON.parse(localStorage.getItem("steamPick")||"{}");Object.assign(state,s);}catch(e){}
+function save(){try{localStorage.setItem("steamPick",JSON.stringify(state));}catch(e){}}
+const store=id=>`https://store.steampowered.com/app/${id}/`;
+const yuan=n=>"¥"+(Math.round(n*100)/100).toString();
+
+function chips(){
+  const el=$("#chips");el.innerHTML="";
+  [{key:"all",title:"全部"},...CATS].forEach(c=>{
+    const b=document.createElement("button");b.className="chip";b.textContent=c.title;
+    b.setAttribute("aria-pressed",state.cat===c.key);
+    b.onclick=()=>{state.cat=c.key;save();chips();render();};
+    el.appendChild(b);
+  });
+}
+function card(g){
+  const c=document.createElement("article");c.className="card";
+  const priceHtml=g.free?`<span class="now">免费</span>`:
+    (g.off>0?`<span class="off">-${g.off}%</span><span class="was">${yuan(g.was)}</span><span class="now">${yuan(g.now)}</span>`:`<span class="now">${yuan(g.now)}</span>`);
+  c.innerHTML=`
+    <div class="media" tabindex="0" role="button" aria-label="放大播放 ${g.name}">
+      ${g.video?`<video muted loop playsinline preload="none" poster="v/${g.id}.jpg" src="v/${g.id}.mp4"></video><span class="hint">▶ 悬停预览</span>`
+               :g.pending?`<div class="pend">预告片段还在处理，稍后刷新</div>`:`<img src="v/${g.id}.jpg" alt="${g.name} 截图" loading="lazy"><span class="noclip">商店页没有预告，只有截图</span>`}
+    </div>
+    <div class="info">
+      <div class="row1"><span class="name">${g.name}</span><span class="price">${priceHtml}</span></div>
+      <div class="note">${g.note}</div>
+      <div class="meta">${g.mac?'<span class="tag mac">Mac ✓</span>':'<span class="tag">仅 Windows</span>'}<a href="${store(g.id)}" target="_blank" rel="noopener">Steam 商店页 ↗</a></div>
+    </div>`;
+  const m=c.querySelector(".media"),v=c.querySelector("video");
+  if(v){
+    m.addEventListener("mouseenter",()=>{v.play().catch(()=>{});});
+    m.addEventListener("mouseleave",()=>{v.pause();});
+  }
+  const open=()=>g.pending?window.open(store(g.id),'_blank'):openDlg(g);
+  m.addEventListener("click",open);
+  m.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
+  return c;
+}
+function list(){
+  let gs=GAMES.filter(g=>(state.cat==="all"||g.cat===state.cat)&&(!state.mac||g.mac)&&(!state.deal||g.off>0));
+  if(state.sort==="price")gs=[...gs].sort((a,b)=>a.now-b.now);
+  if(state.sort==="off")gs=[...gs].sort((a,b)=>b.off-a.off);
+  return gs;
+}
+function render(){
+  $("#onlyMac").checked=state.mac;$("#onlyDeal").checked=state.deal;$("#sort").value=state.sort;
+  const main=$("#main");main.innerHTML="";
+  const gs=list();
+  $("#count").textContent=`显示 ${gs.length} / ${GAMES.length} 款 · 合计 ${yuan(gs.reduce((s,g)=>s+g.now,0))}`;
+  if(!gs.length){main.innerHTML='<p class="empty">没有符合条件的游戏，换个筛选试试。</p>';return;}
+  const groups=state.sort==="rec"?CATS.map(c=>({c,items:gs.filter(g=>g.cat===c.key)})).filter(x=>x.items.length)
+    :[{c:{title:state.sort==="price"?"按价格":"按折扣",sub:""},items:gs}];
+  groups.forEach(({c,items})=>{
+    const s=document.createElement("section");s.className="shelf";
+    s.innerHTML=`<h2>${c.title}<small>${c.sub||""}</small></h2><div class="grid"></div>`;
+    items.forEach(g=>s.querySelector(".grid").appendChild(card(g)));
+    main.appendChild(s);
+  });
+}
+const dlg=$("#dlg"),dv=$("#dlgVideo");
+function openDlg(g){
+  document.querySelectorAll(".media video").forEach(v=>v.pause());
+  $("#dlgName").textContent=g.name;$("#dlgLink").href=store(g.id);
+  if(g.video){dv.hidden=false;dv.poster=`v/${g.id}.jpg`;dv.src=`v/${g.id}.mp4`;dv.muted=false;}
+  $("#dlgImg").hidden=g.video;
+  if(!g.video){dv.hidden=true;dv.removeAttribute("src");$("#dlgImg").src=`v/${g.id}.jpg`;$("#dlgImg").alt=g.name+" 截图";}
+  try{dlg.showModal();}catch(e){dlg.setAttribute("open","");}
+  if(g.video)dv.play().catch(()=>{});
+}
+function closeDlg(){dv.pause();dlg.close();}
+$("#dlgClose").onclick=closeDlg;
+dlg.addEventListener("click",e=>{if(e.target===dlg)closeDlg();});
+dlg.addEventListener("close",()=>dv.pause());
+$("#onlyMac").onchange=e=>{state.mac=e.target.checked;save();render();};
+$("#onlyDeal").onchange=e=>{state.deal=e.target.checked;save();render();};
+$("#sort").onchange=e=>{state.sort=e.target.value;save();render();};
+chips();render();
+</script>
